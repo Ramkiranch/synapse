@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f6f5f0;
+  --bg-2: #efede5;
+  --surface: #ffffff;
+  --surface-2: #f9f8f3;
+  --line: #e3e1d8;
+  --line-2: #cfcdc2;
+  --text: #14171c;
+  --text-2: #2e3239;
+  --muted: #6b7079;
+  --dim: #a4a8af;
+  --accent: #d6e23a;
+  --accent-rgb: 214, 226, 58;
+  --accent-d: #bccd1e;
+  --accent-ink: #0b0d10;
+  --warn: #d9542b;
+  --ok: #2f8a5a;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-inter-tight), "Söhne", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* Confidence underlines */
+.conf-mid  { box-shadow: inset 0 -2px 0 rgba(217,160,40,0.5); }
+.conf-low  { box-shadow: inset 0 -2px 0 rgba(217,84,43,0.6); }
+
+/* Pipeline progress shimmer bar */
+.pipeline-progress {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  background-size: 30% 100%; background-repeat: no-repeat;
+  animation: progress-slide 1.4s ease-in-out infinite;
+}
+.loading-line {
+  height: 2px; flex: 1;
+  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+  background-size: 200% 100%; animation: shimmer 1.6s linear infinite;
+}
+
+/* Heatmap row tinting via inline style */

@@ -1,0 +1,85 @@
+# `docker compose up` brings up:
+#   api  → FastAPI on :8000  (reachable on the host as http://localhost:8000)
+#   web  → Next.js on :3000  (reachable on the host as http://localhost:3000)
+#
+# The web container reverse-proxies /api/* to api:8000 via Next.js rewrites,
+# so the browser only needs http://localhost:3000.
+#
+# SQLite lives in the named `api-data` volume so runs persist across restarts.
+# To switch to Postgres, uncomment the `db` service below and set
+# DATABASE_URL=postgresql+asyncpg://synapse:synapse@db:5432/synapse in .env.
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: synapse-api:dev
+    environment:
+      # AWS — boto3 reads AWS_PROFILE + AWS_REGION; the named profile is
+      # resolved from ~/.aws (mounted below). If you'd rather use static keys,
+      # set AWS_ACCESS_KEY_ID + AWS_SECRET_ACCESS_KEY in .env and they take
+      # precedence over the profile (boto3 default chain).
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      # App config
+      AGENT_MODEL: ${AGENT_MODEL:-us.anthropic.claude-sonnet-4-5-20250929-v1:0}
+      EVALUATOR_MODEL: ${EVALUATOR_MODEL:-us.anthropic.claude-haiku-4-5-20251001-v1:0}
+      DATABASE_URL: ${DATABASE_URL:-sqlite+aiosqlite:////data/synapse.db}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "${API_HOST_PORT:-8000}:8000"
+    volumes:
+      - api-data:/data
+      # Read-only mount of host AWS credentials. Container runs as root so
+      # /root/.aws is the right path. Override AWS_PROFILE in .env if you
+      # don't use "default".
+      - ${HOME}/.aws:/root/.aws:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz').status==200 else 1)\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://api:8000
+    image: synapse-web:dev
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:8000
+    ports:
+      - "${WEB_HOST_PORT:-3000}:3000"
+    restart: unless-stopped
+
+  # Uncomment to use Postgres instead of SQLite. Then set
+  # DATABASE_URL=postgresql+asyncpg://synapse:synapse@db:5432/synapse in .env.
+  #
+  # db:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_USER: synapse
+  #     POSTGRES_PASSWORD: synapse
+  #     POSTGRES_DB: synapse
+  #   volumes:
+  #     - db-data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD", "pg_isready", "-U", "synapse"]
+  #     interval: 5s
+  #     timeout: 3s
+  #     retries: 10
+
+volumes:
+  api-data:
+  # db-data:

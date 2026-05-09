@@ -1,0 +1,14 @@
+# Don't ship the host's node_modules / venv into either build context.
+**/node_modules
+**/.venv
+**/.next
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/*.sqlite3
+**/*.db
+**/.env
+**/.env.*
+.git
+.gitignore
+README.md
